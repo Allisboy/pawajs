@@ -1,4 +1,5 @@
 import { getComponentGraph, keepComponentGraph } from "../component/index.js"
+import { getDev } from "../dev/index.js"
 import { customEventMap } from "../global.js"
 import { getServerInstance } from "../server/index.js"
 import { findContext } from "./context.js"
@@ -122,6 +123,11 @@ export const useInsert = (obj = {}) => {
             return
         }
 Object.assign(componentGraph.context, obj)
+if (getDev()) {
+    // Object.assign(componentGraph., obj)
+    
+}
+
 }
 
 
@@ -210,6 +216,14 @@ Object.assign(componentGraph.context, obj)
         const componentGraph=getComponentGraph()
         componentGraph.runEffect=true
     }
+}
+export const isServer=()=>{
+    const graph=getComponentGraph()
+    return graph.inServer
+}
+export const isHydrating=()=>{
+    const graph=getComponentGraph()
+    return graph.hydrating
 }
 export const useAsync=()=>{
    const graph=getComponentGraph()

@@ -1,11 +1,27 @@
 import { Active } from "./src/builtIn/Active.js";
 import { Transition } from "./src/builtIn/viewTransition.js";
+
+/**
+ * Development state and debug-tool factories.
+ * @see setDev
+ * @see getDev
+ */
 import { getDev, setDev } from "./src/dev/index.js";
 import { Plugin } from "./src/dev/plugin.js";
 import { PawaRender } from "./src/graph/index.js";
+
+/**
+ * Component hooks and template helpers.
+ * @see useAsync
+ * @see useContext
+ * @see runEffect
+ */
 import {
    forwardProps,
   html,
+  isHydrating,
+  isServer,
+  PawaCustomEvent,
   runEffect,
   setContext,
   useAsync,
@@ -32,15 +48,31 @@ import { getServerInstance, setServer } from "./src/server/index.js";
 import { primaryAttribute } from "./src/store.js";
 let RootGraph
 
+/**
+ * Starts a Pawajs application in a DOM container.
+ * @param {HTMLElement} el Root application container.
+ * @param {Record<string, any>} [context={}] Initial render context.
+ * @returns {void}
+ */
 export const pawaStartApp = (el, context = {}) => {
   const { render, renderGraph:rootGraph } = PawaRender(null, context);
   RootGraph=rootGraph
   render(el);
 };
 
+/**
+ * Enables or disables Pawajs developer tooling.
+ * @param {boolean} [enabled=true] Whether development mode is enabled.
+ * @returns {PawaDev} The active Pawa development-tool instance.
+ */
 export const pawaDebug = (enabled = true) => {
   return setDevelopment(enabled)
 }
+/**
+ * Sets the development-mode flag and initializes the Pawa debug instance.
+ * @param {boolean} [enabled=true] Whether development mode is enabled.
+ * @returns {PawaDev} The active Pawa development-tool instance.
+ */
 export const setDevelopment = (enabled = true) => {
   const shouldEnable = Boolean(enabled)
   
@@ -53,9 +85,22 @@ export const setDevelopment = (enabled = true) => {
 
   return setDev(shouldEnable)
 }
+/**
+ * Returns whether Pawajs development mode is currently enabled.
+ * @returns {boolean}
+ */
 export const getDevelopment = () => getDev()
+/**
+ * Public Pawajs runtime exports.
+ *
+ * Includes component registration, reactive state, hooks, render graphs,
+ * control flow initializers, development helpers, server utilities, and DOM helpers.
+ */
 export {
   useAsync,
+  PawaCustomEvent,
+  isServer,
+  isHydrating,
   primaryAttribute,
   getServerInstance,
   setServer,
@@ -110,6 +155,7 @@ export {
   lazyComponents,
   lazyComponentElement,
   PawaRender,
+  getDev,
   setDev,
   schedule,
   useStorage

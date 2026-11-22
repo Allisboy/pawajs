@@ -19,8 +19,8 @@ On the client it powers widgets through SPAs. With **pawajs/ssr** and **pawajs/c
 
 -   **Declarative Rendering:** Use a clean, HTML-based template syntax with powerful directives (`if`, `for-each`, `await`, `on-event`, etc.) to describe your UI.
 -   **Reactive State Management:** Effortlessly create reactive state that automatically updates the DOM when it changes using the `$state` utility.
--   **Component-Based Architecture:** Build encapsulated components with just a JS function that manages its own state, making your code more reusable and maintainable. Components are synchronous by default — no async component mode to reason about.
--   **First-Class Async Handling:** Fetch and await data directly in your templates with the `await` / `as-fallback` / `as-catch` directives — no special component wiring required.
+-   **Component-Based Architecture:** Build encapsulated components with a JS function that manages its own state. Components can return a template immediately or asynchronously.
+-   **First-Class Async Handling:** Use async components for asynchronous setup, or handle data in templates with `await` / `as-fallback` / `as-catch`.
 -   **Efficient List Rendering:** Render lists of data with the `for-each` directive, including support for keyed updates for optimal performance.
 -   **Lifecycle Hooks:** Tap into `runEffect` hook for more complex side effects.
 -   **Context API:** Pass data through the component tree without having to pass props down manually at every level.
@@ -217,12 +217,33 @@ schedule(() => {
 
 ### Components
 
-Components are the building blocks of your application. In PawaJS, a component is a **synchronous** or **asychronous** JavaScript function that returns an HTML template string, or nothing.
+Components are the building blocks of your application. A component can return an HTML template string immediately or return a `Promise` that resolves to one.
 
 -   **Defining:** Create a function that returns a template or not.
 -   **Registering:** Use `RegisterComponent(MyComponent)` to make it available globally. In HTML, you can then use it as `<my-component>`.
 -   **`useInsert`:** To make variables, state, and functions from your component's setup available in its template, pass them in an object to `useInsert()`.
-  **Asynchronous Components:** Pawajs lets you define component to be asynchronous with rules to keep, either use any pawajs hooks before await or wrap any pawajs hook with [`$async` from `useAsync` hook].But note Async component isn't meant to fetch data inside of component use other pawajs provided features like (#await--as-fallback--as-catch) inside its template instead.
+
+#### Asynchronous components
+
+Use an `async` component when its setup needs to await work before returning its template. Call `useAsync()` before the first `await` to capture the component context. After an `await`, run Pawajs hooks inside `$async()` so they execute with that component's context.
+
+```javascript
+import { RegisterComponent, useAsync, useInsert } from 'pawajs';
+
+const UserProfile = async ({ userId }) => {
+    const { $async } = useAsync();
+    const response = await fetch(`/api/users/${userId()}`);
+    const user = await response.json();
+
+    $async(() => useInsert({ user }));
+
+    return `<h1>@{user.name}</h1>`;
+};
+
+RegisterComponent(UserProfile);
+```
+
+Keep the asynchronous work outside `$async()`; use `$async()` for the synchronous hook calls that follow it. For template content that should show loading or error UI while a request is pending, prefer the `await` / `as-fallback` / `as-catch` directives.
 
 ### Templating
 
@@ -403,6 +424,35 @@ useValidateComponent(TodoList, {
 });
 ```
 
+In TypeScript, declare the plain values a prop represents with `PawaComponent`. Pawajs exposes each component prop as a getter, so call it to read the value (`title()`, not `title`).
+
+```typescript
+import {
+    useValidateComponent,
+    useInsert,
+    type PawaComponent,
+} from 'pawajs';
+
+interface TodoListProps {
+    title: string;
+    message?: string;
+}
+
+const TypedTodoList: PawaComponent<TodoListProps> = ({ title, message }) => {
+    useInsert({ title, message });
+
+    return `
+        <h2>@{title()}</h2>
+        <p>@{message?.() ?? 'No message'}</p>
+    `;
+};
+
+useValidateComponent(TypedTodoList, {
+    title: { type: String, strict: true },
+    message: { type: String, default: 'Default message' },
+});
+```
+
 ### Slots
 
 A component's `<slot>` is where the caller's children land. A plain `<slot></slot>` (or a `<slot name="default">`) catches every child the caller passed that wasn't targeted at a specific named slot — this is what `TodoList` above uses.
@@ -509,6 +559,8 @@ Wraps its content with enter/exit animation. When the content is added to the DO
 
 ### Core Functions
 -   `pawaStartApp(rootElement, initialContext)`: Initializes the PawaJS application on a given root DOM element.
+-   `pawaDebug(enabled?)` / `setDevelopment(enabled?)`: Enables or disables development tooling.
+-   `getDevelopment()` / `getDev()`: Reads the development-mode flag.
 -   `RegisterComponent(...components)`: Registers one or more components to be used in templates.
 -   `Graph(parentGraph?)`: Creates a render graph node for a component or section of the DOM tree. This is the low-level runtime model used to track child nodes, lifecycle hooks, and reactive state.
 -   `PawaRender(graph, contexts?)`: Creates a render driver and returns `{ render, renderGraph, setContext }`. It walks a DOM subtree, resolves directives, mounts components, and attaches the current context graph to each node.
@@ -525,9 +577,17 @@ Wraps its content with enter/exit animation. When the content is added to the DO
 -   `useContext(contextObject)` & `setContext()`: A mechanism for providing and consuming data throughout a component tree.
 -   `useRef()`: Creates a reference object that can be attached to a DOM element using the `ref` directive.
 -   `useValidateComponent(Component, rules)`: Defines validation rules for a component's props.
+-   `useAsync()` / `$async(callback)`: Captures the current component context and restores it while running synchronous Pawajs hook calls after an `await`.
+-   `isServer()` / `isHydrating()`: Reads the server-rendering and hydration flags from the current component graph.
+-   `PawaCustomEvent(name, handler)`: Registers a handler for a custom event type used by Pawa event directives.
+
+### TypeScript
+
+The package provides `index.d.ts` declarations and publishes them through the `types` package entry. `PawaComponent<Props>` and `PawaProps<Props>` type component props as getter functions; `PawaGetterProp<T>` describes an individual getter. `ComponentPropContract<Props>` and `ComponentPropDefinition<T>` describe the rules accepted by `useValidateComponent`.
 
 ### Low-level Render Graph
 PawaJS keeps internal render metadata in a graph object attached to the DOM node tree. That graph tracks parent/child relationships, mount hooks, enter/exit transitions, storage for context, and the current render state. This is the runtime structure behind directives like `if`, `for-each`, `key`, `await`, and component mounting.
+For advanced integrations, graph instances also expose DOM placement helpers (`move`, `insertAfter`, `findNextEl`) and the `inServer` / `hydrating` flags.
 
 ```javascript
 import { Graph, PawaRender } from 'pawajs';

@@ -8,7 +8,7 @@ export interface PawaGraph {
   ref: any;
 
   /** Semantic kind of this node (e.g. component, condition, for-each, template). */
-  nodeType: string;
+  nodeType: 'component' | 'condition' | 'for-each' | 'template' | (string & {});
 
   /** Whether this region is tied to async work (e.g. await). */
   async: boolean;
@@ -80,7 +80,7 @@ export interface PawaGraph {
   name: string;
 
   /** Effects that do not write (read-only tracking helpers). */
-  readOnlyffect: any[];
+  readOnlyEffect: any[];
 
   /** List/array-driven effects (e.g. for-each drivers). */
   arrayEffect: any[];
@@ -97,8 +97,20 @@ export interface PawaGraph {
   /** Whether this region is active and should apply updates. */
   active: boolean;
 
+  /** Whether this graph is rendering on the server. */
+  inServer: boolean;
+
+  /** Whether this graph is hydrating existing server markup. */
+  hydrating: boolean;
+
   /** Index among parent.children. */
   index: number;
+
+  /** Inserts a node after this graph's rendered output. */
+  insertAfter: (node: Node) => void;
+
+  /** Finds the next rendered element after this graph. */
+  findNextEl: (graph?: PawaGraph) => HTMLElement | Comment | null;
 
   /** Runs all registered effect disposers. */
   terminate: () => void;
@@ -289,6 +301,73 @@ export interface AttriPlugin {
   plugin: PluginCallback;
 }
 
+/**
+ * Constructor accepted by a component prop contract.
+ * Array unions allow a prop to accept more than one runtime type.
+ */
+export type PropType =
+  | StringConstructor
+  | NumberConstructor
+  | BooleanConstructor
+  | ArrayConstructor
+  | ObjectConstructor
+  | FunctionConstructor;
+
+/**
+ * Validation and fallback rules for one component prop.
+ * @template T Expected runtime value type.
+ */
+export interface ComponentPropDefinition<T = any> {
+  /** Runtime constructor used to validate the prop. */
+  type?: PropType | readonly PropType[];
+  /** Value used when the prop is omitted and strict validation is disabled. */
+  default?: T;
+  /** Custom validation error message. */
+  err?: string;
+  /** When true, an omitted prop throws a validation error. */
+  strict?: boolean;
+}
+
+/**
+ * Component prop contract keyed by prop name.
+ */
+export type ComponentPropContract<
+  TProps extends Record<string, any> = Record<string, any>
+> = {
+  [K in keyof TProps]?: ComponentPropDefinition<TProps[K]>;
+};
+
+/**
+ * Pawajs getter-prop type for component props.
+ *
+ * Component props are exposed as getter functions at runtime:
+ * `props.count()` instead of `props.count`.
+ *
+ * @template TProps Plain prop values declared by the component.
+ */
+export type PawaProps<TProps extends Record<string, any>> = {
+  [K in keyof TProps]: () => TProps[K];
+};
+
+/**
+ * A single Pawajs getter-prop function.
+ * @template T Plain value returned by the getter.
+ */
+export type PawaGetterProp<T = any> = () => T;
+
+/**
+ * Component function shape shared by Pawajs runtime components.
+ * @template TProps Component props accepted by the function.
+ */
+export interface PawaComponent<
+  TProps extends Record<string, any> = Record<string, any>
+> {
+  (props: PawaProps<TProps>): string | void | null | Promise<string | void | null>;
+  validateProps?: ComponentPropContract<TProps>;
+  client?: boolean;
+  [key: string]: any;
+}
+
 
 
 /**
@@ -314,6 +393,9 @@ export const setDevelopment: (enabled?: boolean) => PawaDev;
  * Returns the active development flag.
  */
 export const getDevelopment: () => boolean;
+
+/** Returns whether Pawa development mode is enabled. */
+export const getDev: () => boolean;
 
 /** Evaluates an expression using the supplied Pawajs context. */
 export const safeEval: (expression: string, context?: Record<string, any>, resolve?: boolean) => any;
@@ -406,8 +488,18 @@ export const useContext: <T = any>(context: ContextHandle<T>) => T | undefined;
  * Validates a component's prop contract.
  * @param component Component constructor.
  * @param object Prop validation map.
+ *
+ * Component props are declared as plain values in the prop contract, but
+ * they are exposed to the component as getter functions. For example:
+ * `PawaProps<{ count: number }>` becomes `{ count: () => number }`.
  */
-export const useValidateComponent: (component: Function, object: Record<string, any>) => void;
+export const useValidateComponent: {
+  <TProps extends Record<string, any>>(
+    component: PawaComponent<TProps>,
+    object: ComponentPropContract<TProps>
+  ): void;
+  (component: Function, object: ComponentPropContract): void;
+};
 
 /**
  * Registers one or more component constructors into the global registry.
@@ -469,6 +561,15 @@ export interface AsyncContext {
 }
 
 export const useAsync: () => AsyncContext;
+
+/** Registers a custom event handler for Pawa elements. */
+export const PawaCustomEvent: (eventName: string, handler: (event: Event) => void) => void;
+
+/** Returns whether the current component graph is rendering on the server. */
+export const isServer: () => boolean;
+
+/** Returns whether the current component graph is hydrating existing markup. */
+export const isHydrating: () => boolean;
 
 /** Attributes treated as primary Pawa directives. */
 export const primaryAttribute: Set<string>;

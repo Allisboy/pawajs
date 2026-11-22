@@ -11,7 +11,7 @@ PawaJS is a **reactive web runtime** — not a virtual-DOM framework. Its identi
 - **Extends the browser rather than replacing it.** HTML with directive attributes (`if`, `for-each`, `state-*`, `@{ }`) is the interface. No JSX, no compiler, no build step required to author with it.
 - **No VDOM, no diffing pass.** Reactive effects (`createEffect`) wire directly to the specific DOM node/attribute that needs to change. An update touches only what changed.
 - **Fine-grained reactivity**, structurally close to Vue 3's own core (`track`/`trigger`/`activeEffect`, a `WeakMap` of target → key → effect `Set`) — but the rendering strategy on top of it is closer to Solid's (no VDOM, direct DOM wiring).
-- **Components are synchronous by default.** There is no async-component mode (`useAsync`/`$async` are removed). All async lives in the `await` / `as-fallback` / `as-catch` directives.
+- **Components may return asynchronously.** An async component can return a `Promise` for its template. `useAsync()` captures its current graph, and `$async(callback)` restores that graph for synchronous Pawajs hook calls after an `await`. For template-level loading/error UI, use `await` / `as-fallback` / `as-catch` instead.
 
 ## The one organizing question
 
@@ -46,11 +46,20 @@ When adding a new construct or directive, ask this same question before inventin
 
 Several real bugs today were the same shape: **a single module-level mutable variable standing in for what should be call-scoped or per-node state**, unsafe under nesting or reentrant calls (`inProxy`, `transfer`/`schedule`, `store`/`useStorage`, `Active`'s single shared `timer`). The fix pattern is `withSlot` (save previous value, set new, run, restore previous in `finally`) or — better — moving the state onto the specific object it belongs to (e.g., `Active`'s timers now live on `g.timers` per-graph-node, not one shared array). When adding new module-level state that gets mutated inside a callback, ask: **can this function be called while another call to the same function is still in progress (nested or nearly-concurrent)?** If yes, it needs `withSlot` or per-instance storage, not a bare `let`.
 
+## Async component execution
+
+`createComponent` accepts a string template or a `Promise` that resolves to one. The component function itself is invoked synchronously, so hooks before the first `await` run in its component context as usual.
+
+- Call `useAsync()` before the first `await` if the component will need Pawajs hooks afterward.
+- After an `await`, invoke Pawajs hooks inside the captured `$async(() => ...)` callback. Keep the callback synchronous; do the asynchronous work before entering it.
+- `$async` restores the graph captured by `useAsync`; it does not make arbitrary async callbacks or code after a later `await` automatically retain that context.
+- Prefer the `await` directive when asynchronous content needs in-template fallback or catch branches. Async components delay template initialization until their promise resolves.
+
 ---
 
 ## The Graph model (`graph/graph.js`)
 
-Every dynamic construct (`condition`, `for-each` item, `component`, `template`, `key`) gets a `Graph` node: `{ref, children, parent, move, insertAfter, getElement, remove, killDown, ...}`.
+Every dynamic construct (`condition`, `for-each` item, `component`, `template`, `key`, `await`) gets a `Graph` node: `{ref, children, parent, move, insertAfter, getElement, remove, killDown, ...}`. Graphs also expose `inServer` and `hydrating` flags read by the `isServer()` and `isHydrating()` hooks.
 
 - **`ref`** can point to: a real DOM node, another `Graph` node (recursive — chase via `getElement()`), or be temporarily unset. `getElement()` walks the `ref` chain recursively until it finds a concrete node. This is the mechanism that lets deeply nested constructs collapse to a single anchor instead of needing bracket-comment pairs at every level.
 - **`move(anchor)`** repositions a node's DOM before `anchor`. **`insertAfter`-style methods must mirror `move`'s recursive structure** (template-node branch vs. direct-ref branch) — don't hardcode a single anchor node inside a helper like `createItem`; always thread the current anchor through, or moves will silently land in the wrong position (see `for-each` reconciler notes below).
@@ -132,12 +141,16 @@ Raw chunked HTTP, not SSE. First chunk: fully resolved content + placeholders (`
 - `ref` — bind a `useRef()` object to an element. Unrelated to the SCP hydrate sentinel of the same string value — see note above.
 - `force` — SSR directive forcing a component to client status at this usage site (see Detection above).
 - ~~`is-exit`~~ — **removed.** Superseded by `Transition`'s own `onExit`/`onEnter` graph hooks, which wait for the exit animation before actual DOM removal automatically.
-- ~~`useServer`, `useAsync`/`$async`~~ — **removed.** No async-component mode; use `await`/`as-fallback`/`as-catch` instead.
+- `useAsync()` / `$async(callback)` — capture and restore component graph context for Pawajs hook calls made after an async component suspends at `await`. See Async component execution above.
+- `isServer()` / `isHydrating()` — read the corresponding flags from the current component graph.
+- `PawaCustomEvent(name, handler)` — register custom handling for an event type used with Pawa event directives.
 
 ## Built-in components
 
 - **`Active`** — `:show="expr"` controls visibility (`display:none`) and pauses/resumes reactive effects underneath while hidden (via `graph.active` + `graph.unActive`, see reactivity notes above). Always client (`Active.client = true`).
 - **`Transition`** — `:enter`/`:exit` (class-name arrays or inline style-string arrays, same shape as `el.animation()`) + `:duration` (default 300ms). Waits for the exit animation to finish before the element is actually removed. Always client.
+
+Component props are getter functions (`props.value()`), including reactive props. The TypeScript declarations expose `PawaComponent<Props>` and the `ComponentPropContract` types for defining and validating them.
 
 ---
 

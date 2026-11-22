@@ -76,7 +76,7 @@ export const createComponent=(el,context,graph,compareGraph)=>{
         keepComponentGraph(renderGraph)
          const temp=sanitizeTemplate(string ?? compo)
         if (getDevelopment() && compareGraph) {
-          restorePawaStateFromContext(compareGraph.context,renderGraph.context,compareGraph.initialInsert)
+          // restorePawaStateFromContext(compareGraph.context,renderGraph.context,compareGraph.initialInsert)
         }
         for (const effect of renderGraph.beforeMount) {
             const result=effect()
@@ -144,11 +144,17 @@ export const createComponent=(el,context,graph,compareGraph)=>{
     }else{
       renderGraph.ref=comment
     } 
-     const componentName=splitAndAdd(el.tagName)
-      if (getDevelopment()) {
+    const generateComponentId=()=>{
+      if (component?.__pawaHmrIds) {
+        return component?.__pawaHmrIds[0]
+      }
+      return splitAndAdd(el.tagName)
+    }
+    const componentId=generateComponentId()
+    if (getDevelopment()) {
             const id=Date.now() + Math.random()
             const removeFromHmrMap = () => {
-      const array = hmrComponentsMap.get(componentName)
+      const array = hmrComponentsMap.get(componentId)
       if (!array) return
             
       const index = array.findIndex((item) => item.id === id)
@@ -157,19 +163,19 @@ export const createComponent=(el,context,graph,compareGraph)=>{
       }
     
       if (array.length === 0) {
-        hmrComponentsMap.delete(splitAndAdd(el.tagName))
+        hmrComponentsMap.delete(componentId)
       }
     }
     renderGraph.initialInsert=snapshotInsert(renderGraph.context) ?? {}
-      if (hmrComponentsMap.has(splitAndAdd(el.tagName))) {
-        hmrComponentsMap.get(splitAndAdd(el.tagName)).push({id:id,element:template,former:former,remove:()=>{
+      if (hmrComponentsMap.has(componentId)) {
+        hmrComponentsMap.get(componentId).push({id:id,element:template,former:former,remove:()=>{
           removeFromHmrMap()
           renderGraph.hmr=true
           renderGraph.remove()
           renderGraph.fromParent()
         },render:render,graph:renderGraph,hrmInitial:snapshotInsert(renderGraph.context),context})
       }else{
-        hmrComponentsMap.set(splitAndAdd(el.tagName),[{id:id,element:template,former:former,remove:()=>{
+        hmrComponentsMap.set(componentId,[{id:id,element:template,former:former,remove:()=>{
           removeFromHmrMap()
           renderGraph.hmr=true
           renderGraph.remove()

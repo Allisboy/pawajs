@@ -30,6 +30,8 @@ export const Graph=(graph)=>{
         beforeMount:[],
         kill:false,
         unActive:[],
+        inServer:false,
+        hydrating:false,
         active:graph?graph.active === false?false:true:true,
         index:graph?.children?.length ?? 0,
         terminate:()=>{
