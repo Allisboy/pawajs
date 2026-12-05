@@ -1,5 +1,5 @@
 import { createEffect } from "../reactive.js";
-import { getContexters, safeEval } from "../utils.js";
+import { getContexters, replaceExpressions, safeEval } from "../utils.js";
 
 export const text=(el,context,graph)=>{
     const {values}=getContexters(context)
@@ -14,9 +14,10 @@ export const text=(el,context,graph)=>{
 
                 textNodes.forEach(textNode => {
                 // Always use original content from map for evaluation
-                let value = nodesMap.get(textNode);
-                const regex = /@{([^}]*)}/g;
-                value = value.replace(regex, (match, expression) => {
+   let value = nodesMap.get(textNode);
+           
+            
+                value = replaceExpressions(value, expression => {
                     const res = safeEval(expression,context,true)
                         return String(res ?? '');
                 })

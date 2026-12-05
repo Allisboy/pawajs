@@ -1,5 +1,5 @@
 import { primaryAttribute } from "../store.js";
-import { safeEval, splitAndAdd } from "../utils.js";
+import { replaceExpressions, safeEval, splitAndAdd } from "../utils.js";
 
 /**
  * @param {HTMLElement} el
@@ -38,7 +38,7 @@ const getPropsAndSlot = (el) => {
   Array.from(el.childNodes).forEach((s) => {
     if (s.tagName === "TEMPLATE" && s.hasAttribute("prop")) {
       const prop = s.getAttribute("prop");
-      stringProp[prop] = slot.innerHTML;
+      stringProp[prop] =()=> s.innerHTML;
     } else if (s.tagName === "TEMPLATE" && s.hasAttribute("slot")) {
       const prop = s.getAttribute("slot");
       slot[prop] = s.content.children;
@@ -78,8 +78,7 @@ const getPropFromAttributes = (el,context) => {
         const toProp = () => {
           let value = attr.value;
           if (attr.value.includes("@{")) {
-              const regex = /@{([^}]*)}/g;
-              value = value.replace(regex, (match, expression) => {
+              value = replaceExpressions(value, expression => {
                 try {
                  
                   const result = safeEval(expression,{...contexts}, true);
@@ -307,18 +306,20 @@ export const renderAschild=(div,aschild,child)=>{
  * @param {{[key]:Array<HTMLElement>,default:Array<HTMLElement>}} slot
  */
 export const setSlot=(el,slot)=>{
+    const root=el.tagName === 'TEMPLATE' ? el.content : el
+
     //find slot by key
     for (const [key,value] of Object.entries(slot)) {
         if(key){
-        const seen=el.querySelector(`slot[name="${key}"]`) 
+        const seen=root.querySelector(`slot[name="${key}"]`) 
         if (seen) {
             for (const child of Array.from(value)) {
-                const parent=seen.parentElement
+                const parent=seen.parentNode
                 parent.insertBefore(child,seen)
             }
             if (value.length === 0 && seen.children.length > 0) {
                 for (const child of Array.from(seen.children)) {
-                    const parent=seen.parentElement
+                    const parent=seen.parentNode
                     parent.insertBefore(child,seen)
                 }
             }
@@ -327,12 +328,12 @@ export const setSlot=(el,slot)=>{
         }
     }
 
-    const getAllslot=el.querySelectorAll('slot')
+    const getAllslot=root.querySelectorAll('slot')
     
     for (const element of Array.from(getAllslot)) {
         if (element.attributes.length > 0 && element.getAttribute('name') !== 'default') {
             for (const child of Array.from(element.children)) {
-                    const parent=element.parentElement
+                    const parent=element.parentNode
                     parent.insertBefore(child,element)
                 }
                 element.remove()
@@ -340,15 +341,15 @@ export const setSlot=(el,slot)=>{
     }
     
     if (slot.default) {
-        const seen=el.querySelector(`slot[name="default"]`) || el.querySelector('slot')   
+        const seen=root.querySelector(`slot[name="default"]`) || root.querySelector('slot')   
         if (seen) {
             for (const child of Array.from(slot.default)) {
-               const parent=seen.parentElement
+               const parent=seen.parentNode
                 parent.insertBefore(child,seen)
             }
             if (slot.default.length === 0 && seen.children.length > 0) {
                 for (const child of Array.from(seen.children)) {
-                   const parent=seen.parentElement
+                   const parent=seen.parentNode
                     parent.insertBefore(child,seen)
                 }
             }

@@ -27,10 +27,10 @@ When adding a new construct or directive, ask this same question before inventin
 
 ## Package layout
 
-- **`pawajs` (core)** — the reactive engine, Graph/render system, control-flow directives, component handling, built-ins (`Active`, `Transition`). No SSR code, no `linkedom`. Ships to the client. Current size: **6.6kB gzipped** (down from 17.7kB pre-rewrite, with more capability — see `bundlephobia.com/package/pawajs`).
+- **`pawajs` (core)** — the reactive engine, Graph/render system, control-flow directives, component handling, built-ins (`Active`, `Transition`). No SSR code, no `linkedom`. Ships to the client. Current size: **15kB gzipped**.
 - **`@pawajs/ssr`** — server-side render pass. Produces HTML + a continuity JSON payload . Depends on `linkedom` for server-side DOM. Never ships to the client.
 - **`@pawajs/continue`** — client-side resumer (`PawaContinue`). Consumes the HTML + JSON pair `pawa-ssr` produces and attaches live reactivity without re-rendering.
-- **`pawajs-dom-router`** — pure client-side router. No server involvement past initial load.
+- **`@pawajs/router`** — pure client-side router. No server involvement past initial load.
 - **`pawajs-vite-plugin`** — build tooling, HMR, state preservation across reloads.
 
 ---
@@ -168,6 +168,5 @@ There is no automated correctness harness yet (SSR-render → resume → compare
 
 - No automated resume-correctness harness.
 - No second (non-JS) backend implementation of SCP — portability is a design property, not yet a proven one.
-- No dev-mode warning system beyond the initial `stripComponent` (statically-pruned-but-in-a-client-boundary) warning — a broader dev-mode/error-handling pass is planned but not started.
 - No PML (partial re-render / DOM morph after initial resume) — designed in concept (compare live Graph tree against a parsed incoming tree, route first-boundary component updates through `reProps` rather than DOM diffing) but unimplemented.
 - No large-list payload/perf measurement has been taken yet — treat "for-each cost at scale" as an open, unmeasured question, not a solved one.

@@ -80,7 +80,7 @@ export const condition=(el,attr,context,graph)=>{
         }
         
         newElement.removeAttribute(exp)
-        comment.replaceWith(newElement)
+        comment.after(newElement)
         keepComponentGraph(componentGraph)
         render(newElement)
         
@@ -92,10 +92,9 @@ export const condition=(el,attr,context,graph)=>{
 
       if (!renderGraph.firstTime && !removalPending) {
         const element = renderGraph.getElement()
-
         if (element) {
           if (!comment?.parentElement) {
-            element.parentElement.insertBefore(comment, element)
+            element.after(comment)
           }
           renderGraph.killDown()
           removalPending = true
@@ -113,8 +112,17 @@ export const condition=(el,attr,context,graph)=>{
         renderGraph.entrance=true
       })
     }else{
-      if(renderGraph.ref)return
-      renderGraph.ref=comment
+       if (removePromise) {
+        removePromise.finally(()=>{
+        if(renderGraph.ref)return
+        renderGraph.ref=comment
+        
+      })
+      }else{
+        if(renderGraph.ref)return
+        renderGraph.ref=comment
+        
+      }
     }
     
     renderGraph.firstTime=false

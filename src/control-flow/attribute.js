@@ -1,6 +1,6 @@
 import { ElementProperty } from "../pawaElement.js";
 import { createEffect, errorControl } from "../reactive.js";
-import { getContexters, safeEval } from "../utils.js";
+import { getContexters, replaceExpressions, safeEval } from "../utils.js";
 export const attribute=(el,exp,context,graph)=>{
     const {values}=getContexters(context)
     const attrMap = new Map();
@@ -19,10 +19,9 @@ export const attribute=(el,exp,context,graph)=>{
             let attrName=targetName.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
         let value = attrMap.get(exp.name);
             let isBoolean
-            const regex = /@{([^}]*)}/g;
-
-            const hasExpression = regex.test(value);
-            value = value.replace(regex, (match, expression) => {
+            let hasExpression = false;
+            value = replaceExpressions(value, expression => {
+                    hasExpression = true;
                     const result = safeEval(expression,context,true)
                     isBoolean = result
                     

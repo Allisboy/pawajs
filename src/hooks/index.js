@@ -50,7 +50,12 @@ export const setContext = () => {
     
 
 }
-
+/**
+ * * Register custom event to the pawajs on-<event>.
+ * @param {string} eventName
+ * @param {(el:HTMLElement, modifiers:SetIterator<string>, options:[], runHandler:()=>void)=>void | undefined} handler
+ * 
+ */
 export const PawaCustomEvent=(eventName,handler)=>{
     if(typeof window === 'undefined')return
     if (customEventMap.has(eventName))return
@@ -173,7 +178,7 @@ if (getDev()) {
                 // readonly reactive effect — needs component context
                 // silently ignore outside component
                 if (!outsideComponent) {
-                    renderGraph.readOnlyffect.push({ deps, effect: callback })
+                    renderGraph.readOnlyEffect.push({ deps, effect: callback })
                 }else{
                    const eff= createEffect(()=>{
                         const cleanUp=callback?.()

@@ -30,8 +30,15 @@ const handlePromise = (promise, main) => {
 }
 const proxyCache = new WeakMap()
 
+const isProxyable = (target) => {
+    if (Array.isArray(target)) return true
+    const prototype = Object.getPrototypeOf(target)
+    return prototype === null || prototype === Object.prototype
+}
+
 const createDeepProxy = (target, callback) => {
     if (!target || typeof target !== "object") return target
+    if (!isProxyable(target)) return target
 
     if (proxyCache.has(target)) {
         return proxyCache.get(target)

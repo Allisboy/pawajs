@@ -9,8 +9,6 @@ PawaJS (reactive web runtime) is a JavaScript library designed for building dyna
 
 PawaJS is a **reactive web runtime** for HTML-first UIs: components, directives, and fine-grained `$state` updates with **no virtual DOM**.
 
-On the client it powers widgets through SPAs. With **pawajs/ssr** and **pawajs/continue** it uses **selective continue** (SCP): the server sends HTML plus a sparse index of reactive areas; the client continues only those areas. **Static components are stripped** from that index so they are not re-executed on the client.
-
 🌐 **Website:** [pawajs.vercel.app](https://pawajs.vercel.app)
 
 
@@ -25,7 +23,7 @@ On the client it powers widgets through SPAs. With **pawajs/ssr** and **pawajs/c
 -   **Lifecycle Hooks:** Tap into `runEffect` hook for more complex side effects.
 -   **Context API:** Pass data through the component tree without having to pass props down manually at every level.
 
-- **Selective continue (SSR):** `@pawa/ssr` emits HTML + SCP; `@pawajs/continue` binds reactive regions only. Static UI stays plain HTML (no client re-execution).
+- **Selective continue (SSR):** `@pawa/ssr` emits HTML + SCP; `@pawajs/continue` binds reactive regions only.
 ---
 -   **Plugin System:** Extend PawaJS's core functionality with custom directives and lifecycle behaviors.
 

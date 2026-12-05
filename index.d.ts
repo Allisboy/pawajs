@@ -287,18 +287,7 @@ export interface State<T> {
  * Plugin callback signature used by the dev-plugin system.
  */
 export interface PluginCallback {
-  (el: HTMLElement | PawaElement, attr: { name: string; value: string }, graph?: any, context?: any): void | (() => void);
-}
-
-/**
- * Attribute plugin declaration.
- */
-export interface AttriPlugin {
-  startsWith?: string;
-  fullName?: string;
-  mode?: null | 'client' | 'server';
-  dependency?: string[];
-  plugin: PluginCallback;
+  (el: HTMLElement | PawaElement, attr: { name: string; value: string }, graph?: PawaGraph, context?: Record<string,any>): void | (() => void);
 }
 
 /**
@@ -550,7 +539,7 @@ export const getComponentGraph: () => any;
  * @param createCall Factory that returns the initial state value.
  * @param name Storage key.
  */
-export const useStorage: (createCall: () => any, name: string) => any;
+export const useStorage:<T>(createCall :() => State<T>, name: string) =>State<T>;
 
 /**
  * Runs a callback with the component context captured by this hook.
@@ -562,8 +551,9 @@ export interface AsyncContext {
 
 export const useAsync: () => AsyncContext;
 
+
 /** Registers a custom event handler for Pawa elements. */
-export const PawaCustomEvent: (eventName: string, handler: (event: Event) => void) => void;
+export const PawaCustomEvent: (eventName: string, handler: (el:HTMLElement | PawaElement,modifiers:Set<string>,options:Array<string>,runHandler:()=>void) => void) => void;
 
 /** Returns whether the current component graph is rendering on the server. */
 export const isServer: () => boolean;
@@ -691,7 +681,7 @@ export const schedule: (callback: () => void) => void;
  * Creates a render graph node.
  * @param graph Optional parent graph.
  */
-export const Graph: (graph?: any) => PawaGraph;
+export const Graph: (graph?: PawaGraph | any) => PawaGraph;
 
 /**
  * Creates or reuses the render graph used by the runtime.

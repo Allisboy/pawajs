@@ -191,7 +191,7 @@ export const createComponent=(el,context,graph,compareGraph)=>{
            const result= stateWatch(effect.effect,effect.deps)
            if(typeof result === 'function')renderGraph.unMount.push(result)
         }
-        for (const effect of renderGraph.readOnlyffect) {
+        for (const effect of renderGraph.readOnlyEffect) {
             const result=createEffect(effect.effect,renderGraph,effect?.update)
             if(typeof result === 'function')renderGraph.unMount.push(result)
         }

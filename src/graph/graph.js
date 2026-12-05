@@ -25,13 +25,13 @@ export const Graph=(graph)=>{
         reProps:[],
         context:{},
         name:'',
-        readOnlyffect:[],
+        readOnlyEffect:[],
         arrayEffect:[],
         beforeMount:[],
         kill:false,
-        unActive:[],
         inServer:false,
         hydrating:false,
+        unActive:[],
         active:graph?graph.active === false?false:true:true,
         index:graph?.children?.length ?? 0,
         terminate:()=>{
@@ -40,24 +40,17 @@ export const Graph=(graph)=>{
             }  
         },
         insertAfter: (node) => {
-    if (newGraph.nodeType === 'template') {
-         for (const element of newGraph.children) {
-                    
-                if (element.nodeType === 8) {
-                    comment.parentElement.after(node)
-                }else if (element.nodeType === 1) {
-                    comment.parentElement.after(node)
-                }else{
-                    element.insertAfter(node)
+            if (newGraph.nodeType === 'template') {
+                let anchor = node
+                for (const { el } of newGraph.getElement(true)) {
+                    anchor.after(el)
+                    anchor = el
                 }
+            } else if (newGraph.ref.nodeType === 8 || newGraph.ref.nodeType === 1) {
+                node.after(newGraph.ref)
+            } else {
+                newGraph.ref.insertAfter(node)
             }
-    } else {
-        if (newGraph.ref.nodeType === 8 || newGraph.ref.nodeType === 1) {
-            node.after(newGraph.ref)
-        } else {
-            newGraph.ref.insertAfter(node)
-        }
-    }
 },
         move:(comment)=>{
             if (newGraph.nodeType === 'template') {
@@ -95,8 +88,24 @@ export const Graph=(graph)=>{
             return !all
         }
 
+        if (node.nodeType === 'template') {
+            const previousLength = result.length
+            const children = node.ref && !isDom(node.ref)
+                ? [node.ref, ...node.children]
+                : node.children
+            for (const child of children) {
+                if (walk(child, node)) return true
+            }
+            if (result.length > previousLength) return false
+            if (isDom(node.ref)) {
+                result.push({ el: node.ref, ref: node })
+                return !all
+            }
+            return false
+        }
+
         // graph that owns a real element/comment: this is the nearest output
-        if (node.nodeType !== 'template' && isDom(node.ref)) {
+        if (isDom(node.ref)) {
             result.push({ el: node.ref, ref: node })
             return !all
         }
@@ -106,15 +115,13 @@ export const Graph=(graph)=>{
         const next = node.ref && !isDom(node.ref)
             ? [node.ref, ...node.children]
             : node.children
-
         for (const child of next) {
             if (walk(child, node)) return true
         }
         return false
     }
-
-    walk(newGraph, newGraph)
-
+    
+    walk(newGraph, newGraph);
     return all ? result : (result[0]?.el ?? null)
 },
 findNextEl : (g) => {

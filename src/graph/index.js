@@ -25,7 +25,6 @@ const PawaAttribute={
 export const PawaRender=(graph,contexts)=>{
     let context={...contexts}
     const renderGraph=Graph(graph)
-    const server=typeof window === 'undefined'
     const render=(el,refresh=true)=>{
         if (el.hasAttribute('pawa-avoid')) {
             return

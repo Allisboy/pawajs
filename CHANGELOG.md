@@ -27,3 +27,4 @@ CHANGELOG.md
 + 2.4.0.beta.4 new pawajs Rewrite;
 + 2.4.0.beta.5 - 2.4.0.beta.7 added LIS for ForEach directive.
 + 2.4.1.beta.1 added async component by default with useAsync hook back
++ 2.4.2 fixed @{} interpolation for using '}' inside the interpolation both ssr and client runtime 

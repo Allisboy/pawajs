@@ -39,15 +39,21 @@ export const Active = ({ show, ...props }) => {
   }
 
   runEffect(() => {
-    const div = ref.value
+    const elements = graph.getElement(true)
+    console.log(elements);
+    
     if (show()) {
-        if (div) {
-           div.style.display = ''
+        if (elements && elements.length > 0) {
+           for (const item of elements) {
+            item.el.style.display = ''
+           }
         }
         activate(graph)
     } else {
-        if (div) {
-           div.style.display = 'none'
+        if (elements && elements.length > 0) {
+           for (const item of elements) {
+            item.el.style.display = ''
+           }
         }
         deactivate(graph)
     }
