@@ -18,10 +18,6 @@ import { createManifest, generateManifest, setManifest } from "./setup.js"
 import { errorControl } from "../reactive.js"
 import { getDev } from "../dev/index.js"
 
-
-const PawaAttribute={
-
-}
 export const PawaRender=(graph,contexts)=>{
     let context={...contexts}
     const renderGraph=Graph(graph)

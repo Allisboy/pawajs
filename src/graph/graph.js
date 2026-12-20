@@ -152,10 +152,14 @@ findNextEl : (g) => {
         },
         remove:async(node=true)=>{
             const elements=newGraph.getElement(true)
-            let promise
             if (!node) {
                 newGraph.active=false
             }
+            let promise
+            const children=Array.from(newGraph.children)
+                for (const element of children) {
+                    element.kill=true
+                }
             if (node) {
                 promise=Promise.all(elements.map(async ({el,ref})=>{
                     if (el.nodeType === 8) {
@@ -174,13 +178,18 @@ findNextEl : (g) => {
             }else{
                 promise=Promise.resolve()
             }
-            if(newGraph?.kill)newGraph.terminate();
-            
-            for (const element of newGraph.unMount) {
-                element()
-            }
-            
-            if(newGraph.ref?.nodeType === 8 && newGraph.kill)newGraph.ref.remove(false)
+            try {
+                await promise
+            } finally {
+                // Exit hooks may depend on live effects and timers. Tear those
+                // down only after every exit promise has settled.
+                if(newGraph?.kill)newGraph.terminate();
+
+                for (const element of newGraph.unMount) {
+                    element()
+                }
+
+                if(newGraph.ref?.nodeType === 8 && newGraph.kill)newGraph.ref.remove(false)
                 const children=Array.from(newGraph.children)
                 for (const element of children) {
                     element.kill=true
@@ -189,9 +198,8 @@ findNextEl : (g) => {
                         await element.remove(false)
                 }
             }
-            newGraph.ref=null   
-           
-            return promise
+                newGraph.ref=null
+            }
         }
     }
     if (graph && !graph?.ref) {

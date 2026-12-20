@@ -55,6 +55,12 @@ Several real bugs today were the same shape: **a single module-level mutable var
 - `$async` restores the graph captured by `useAsync`; it does not make arbitrary async callbacks or code after a later `await` automatically retain that context.
 - Prefer the `await` directive when asynchronous content needs in-template fallback or catch branches. Async components delay template initialization until their promise resolves.
 
+## Component names and browser parsing
+
+- Give registered components names that do not collide with built-in HTML elements. PawaJS resolves components while walking the DOM, after the browser has parsed the markup. A component named `Button` maps to the native `<button>` tag and can conflict with normal DOM behavior. Use a distinct prefix such as `KawaButton` → `<kawa-button>`.
+- PawaJS follows browser HTML parsing rules; it does not preserve invalid source nesting for the component runtime to repair. In table contexts, unknown/custom component tags in disallowed positions can be foster-parented outside the table before PawaJS sees them. Keep table structure valid (`table` → `tbody` → `tr` → `td`/`th`); put custom components inside cells or outside table structural elements.
+- When a component appears in the wrong place, inspect the DOM produced by the browser parser before changing PawaJS placement logic. The source template may already have been rearranged before component mounting starts.
+
 ---
 
 ## The Graph model (`graph/graph.js`)
@@ -133,7 +139,7 @@ Raw chunked HTTP, not SSE. First chunk: fully resolved content + placeholders (`
 - `state-*` — inline reactive state scoped to an element and its children.
 - `await` / `as-fallback` / `as-catch` — async handling. `await` must be given a **function that returns a promise**, never an already-invoked call (`await="fetchUser"`, not `await="fetchUser()"`). `as="name"` binds the resolved/caught value under a custom name (defaults: `res` / `error`).
 - `key` — forces a full remount when its watched value changes. Used as the retry mechanism for failed `await`s (force a parent `Key` change rather than building retry into `Await`).
-- `on-<event>` / `out-<event>` — event handling, with `.self`/`.prevent`/`.once`/`.capture` chain modifiers.
+- `on-<event>` — event handling, with `.out` for document listeners and `.self`/`.prevent`/`.once`/`.capture` chain modifiers.
 - `:prop` — reactive component prop.
 - `<slot>` / `<slot name="...">` — content projection (not a `children` prop — this changed in the rewrite).
 - `<template prop="name">` — pass a raw string/markup chunk as a prop value.

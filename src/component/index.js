@@ -88,7 +88,6 @@ export const createComponent=(el,context,graph,compareGraph)=>{
       : document.createElement('div');
       div.innerHTML=temp
       if (div.firstElementChild) {
-        // console.log(el);
         const {element,asChild}=renderAschild(div,aschild,slot.default,document)
         if (!asChild) {
             setSlot(element,slot)

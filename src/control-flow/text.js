@@ -21,7 +21,7 @@ export const text=(el,context,graph)=>{
                     const res = safeEval(expression,context,true)
                         return String(res ?? '');
                 })
-                if(el.tagName === 'TEXTAREA'){
+                if(el.localName?.toLowerCase() === 'textarea' || el.tagName?.toLowerCase() === 'textarea'){
                     el.value=value
                 }else{
                     textNode.nodeValue = value;

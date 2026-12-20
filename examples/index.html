@@ -19,13 +19,22 @@
 </head>
 <body>
     <div id="app">
-        <div>
+        <section>
+            <h2>Reactive attribute property check</h2>
+            <audio id="attribute-test-audio" muted="@{attributeTestMuted.value}"></audio>
+            <button on-click="toggleAttributeTestMuted()">Toggle muted property</button>
+            <button on-click="checkAttributeTestMuted()">Read audio.muted</button>
+            <p>State: @{attributeTestMuted.value ? 'muted' : 'unmuted'} | DOM property: @{attributeTestMutedResult.value}</p>
+            <button on-click="updateAttributeTestSrcdoc()">Update iframe srcdoc</button>
+            <iframe title="Reactive srcdoc test" @srcdoc="@{attributeTestSrcdoc.value}" style="width: 100%; height: 80px"></iframe>
+        </section>
+        <div after-[2000]="console.log('after running')">
+            <input type="text" model="userName.value"/>
             <h1>Hello PawaJS @{'@{count.value}'}</h1>
             <text></text>
         </div>
         <transition 
-            
-            :duration="3000" 
+        :duration="3000" 
             :enter="['transform:scale(0)','transform:scale(1)']"
             :exit="['transform:scale(1)','transform:scale(0)']"
             >
@@ -37,6 +46,7 @@
             </div>
         </transition>
         
+        <custom-textarea placeholder="typing into..."></custom-textarea>
     <template for-each="item, i in items.value" 
         for-key="{{item.id}}" 
         >

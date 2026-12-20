@@ -34,7 +34,6 @@ export const initializer=(el, attr, context,comment,renderGraph,componentGraph,a
     let pendingUpdate
     let updatePromise=Promise.resolve()
     let updateScheduled=false
-    const keyCaches=new Map()
     const debugKeyLogger=(payload)=>{
         const enabled = typeof window !== 'undefined'
             ? window.__PAWA_DEBUG__ === true
@@ -63,26 +62,18 @@ export const initializer=(el, attr, context,comment,renderGraph,componentGraph,a
     cacher=safeEval(arrayName,context)
     const {values}=getContexters(context)
     
-    const getKey=(item,index)=>{
+    const getKey=(item,index,itemContext=item)=>{
         const itemIdentity=getItemIdentity(item,index)
     if(!forKey) return index
 
-        const cacheKey=`${forKey}::${itemIdentity}`
-        const cachedKey=keyCaches.get(cacheKey)
-        if (cachedKey !== undefined) {
-            return String(cachedKey)
-        }
-
         let newKey=forKey.replace(/{{(.+?)}}/g, (match, exp) => {
-            const {values:val}=getContexters(item)
-            const resolved = safeEval(exp, item)
+            const {values:val}=getContexters(itemContext)
+            const resolved = safeEval(exp, itemContext)
             const result = typeof resolved === 'function' ? resolved(...val) : resolved
             return String(result ?? itemIdentity)
         })
 
-        const finalKey=String(newKey || itemIdentity || index)
-        keyCaches.set(cacheKey, finalKey)
-        return finalKey
+        return String(newKey || itemIdentity || index)
     }
     const createItem = (newElement, item, key, index, anchor) => {
     const itemContext = {
@@ -213,7 +204,7 @@ const enqueueUpdate = (array, arrayKey) => {
                     [arrayItem]:element,
                     [indexes]:index
                 }
-                return getKey(itemContext,index)
+                return getKey(element,index,itemContext)
             })
 
             const sameArrangement = previousKeys.length === arrayKey.length &&

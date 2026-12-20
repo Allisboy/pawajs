@@ -76,13 +76,13 @@ export const PawaCustomEvent=(eventName,handler)=>{
     }
     return result;
 }
-export const useRef=()=>{
+export const useRef=(value)=>{
     if (typeof window === 'undefined') {
       const cxt=getComponentGraph()
       cxt.useRef=true
       
     }
-    return {value:null}
+    return {value:value?? null}
 }
 /**
  * Get parent Context

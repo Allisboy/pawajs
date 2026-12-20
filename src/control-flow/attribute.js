@@ -48,6 +48,11 @@ export const attribute=(el,exp,context,graph)=>{
             } else if (attrName === 'value' && 'value' in el) {
                 el.value = value;
                 el.setAttribute(targetName, value);
+            } else if (attrName === 'srcdoc' && el.tagName === 'IFRAME') {
+                el.srcdoc = value;
+            } else if (attrName !== 'class' && attrName !== 'style' && ElementProperty(el, attrName, value)) {
+                // Keep live DOM properties in sync even when the attribute name
+                // has no dot or dash (for example, srcdoc, open, and muted).
             } else if(exp.name.includes('.') || exp.name.includes('-')){
                     if(el.hasAttribute(exp.name))el.removeAttribute(exp.name)
                     ElementProperty(el,attrName,value)

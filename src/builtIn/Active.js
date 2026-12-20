@@ -40,8 +40,6 @@ export const Active = ({ show, ...props }) => {
 
   runEffect(() => {
     const elements = graph.getElement(true)
-    console.log(elements);
-    
     if (show()) {
         if (elements && elements.length > 0) {
            for (const item of elements) {

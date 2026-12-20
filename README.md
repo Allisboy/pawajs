@@ -221,6 +221,12 @@ Components are the building blocks of your application. A component can return a
 -   **Registering:** Use `RegisterComponent(MyComponent)` to make it available globally. In HTML, you can then use it as `<my-component>`.
 -   **`useInsert`:** To make variables, state, and functions from your component's setup available in its template, pass them in an object to `useInsert()`.
 
+#### Component names and HTML parsing
+
+Give components names that do not collide with built-in HTML elements. PawaJS resolves registered component names while walking the DOM, and the browser parses HTML before PawaJS can mount components. A component named `Button` becomes `<button>`, which is already a native HTML element. Prefer a distinct prefix such as `CustomButton`, used as `<custom-button>`.
+
+PawaJS follows the browser's HTML parsing rules. The browser can move markup that is invalid in its current context before PawaJS sees it. For example, a custom component placed directly inside a `<table>`, `<tbody>`, or `<tr>` where that component tag is not allowed can be foster-parented outside the table. Keep table structure valid (`table` → `tbody` → `tr` → `td`/`th`) and put custom components inside cells or outside the table's structural elements.
+
 #### Asynchronous components
 
 Use an `async` component when its setup needs to await work before returning its template. Call `useAsync()` before the first `await` to capture the component context. After an `await`, run Pawajs hooks inside `$async()` so they execute with that component's context.
@@ -334,20 +340,37 @@ Use `as` to bind the resolved (or caught) value under a custom name:
 ```
 
 #### `on-<event>..chainModifiers`
-modifiers - 'self','prevent','once','capture' etc
-For handling DOM events.
+Chain modifiers for target, keyboard, mouse, wheel, form, system-key and timing behavior. Common modifiers include
+`self`, `not-self`, `prevent`, `stop`, `capture`, `once`, `passive`, `exact`, `out`, `window`, `debounce` and `throttle`.
 
 ```html
 <button on-click="addTodo()">Add Todo</button>
 <input on-input="newTodoText.value = e.target.value" />
+<input on-keydown.ctrl.s.prevent="save()" />
+<input on-input.debounce.500="search()" />
+<div on-resize.window="syncLayout()"></div>
 ```
 
-#### `out-<event>.chainModifiers`
-modifiers - 'self','prevent','once','capture' etc
-For handling events fired outside the element.
+`.prevent` and `.passive` should not be combined. PawaJS warns when a passive listener would use `preventDefault`.
+Keyboard modifiers support named keys, single letters, function keys and navigation keys. Mouse modifiers support
+`left`, `middle` and `right`; system modifiers support `ctrl`, `alt`, `shift`, `meta` and `exact`.
+
+Use the `out` modifier on `on-<event>` to listen on `document`:
 
 ```html
-<button out-click.once="console.log('outside')">Add Todo</button>
+<button on-click.out.once="closeMenu()">Close menu</button>
+```
+
+#### Custom events
+Use `PawaCustomEvent(name, handler)` to register an event implementation other than a native DOM event.
+The handler receives the element, parsed modifiers, listener options and PawaJS's event runner. It may return a
+cleanup function.
+
+```javascript
+PawaCustomEvent("long-press", (el, modifiers, options, runHandler) => {
+  const timer = setTimeout(() => runHandler(new CustomEvent("long-press")), 600)
+  return () => clearTimeout(timer)
+})
 ```
 
 #### `after-[ms]` / `every-[ms]`
@@ -566,7 +589,8 @@ Wraps its content with enter/exit animation. When the content is added to the DO
 -   `$state(initialValue, section?)`: Creates a new reactive state object. Used inside or outside a component (module export). `section` is used for compute dependencies (pass an array) or for naming an async batch — not for localStorage persistence.
 -   `useStorage(createCall, name)`: Wraps a `$state` creation call so its value is persisted to `localStorage` under `name` and restored on reload.
 -   `schedule(callback)`: Runs any state updates made inside `callback` through the frame-budgeted scheduler instead of the default immediate path — useful for batching a burst of updates across animation frames.
--   `Plugin(plugin)`: Registers a plugin to extend PawaJS functionality (e.g., Routers, Global Stores).
+-   `Plugin(name, callback)`: Registers a custom `@attribute` handler. The callback receives the element, attribute,
+    render graph and context; return an evaluator function to run reactive behavior for that element.
 -   `html`: A tagged template literal for syntax highlighting and potential future optimizations.
 
 ### Component Hooks

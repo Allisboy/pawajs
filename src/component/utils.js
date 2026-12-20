@@ -258,7 +258,17 @@ export const propsValidator=(obj={},propsAttri,name,template,prop)=>{
   }
   return done
 }
-  export const isSvgFragment = (str) => /^\s*<(path|circle|rect|line|polyline|polygon|ellipse|g|defs|symbol|use|image|text|animate|mask|pattern|clipPath|linearGradient|radialGradient|filter)/i.test(str);
+const svgFragmentTags = new Set([
+  'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'g', 'defs',
+  'symbol', 'use', 'image', 'text', 'textpath', 'animate', 'animatemotion',
+  'animatetransform', 'set', 'mask', 'pattern', 'clippath', 'lineargradient',
+  'radialgradient', 'filter', 'foreignobject',
+]);
+
+export const isSvgFragment = (str) => {
+  const tagName = str.match(/^\s*<([a-z][a-z0-9:-]*)\b/i)?.[1];
+  return !!tagName && svgFragmentTags.has(tagName.toLowerCase());
+};
 /**
  * @param {HTMLElement} el
  * @param {HTMLElement} div

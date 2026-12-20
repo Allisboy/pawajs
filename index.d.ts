@@ -206,7 +206,7 @@ export interface PawaDev {
    * Records a structured error or warning for the dev overlay and logs.
    */
   setError(options?: {
-    el?: HTMLElement;
+    el?: HTMLElement | PawaElement;
     msg?: string;
     directives?: string;
     stack?: string;
@@ -284,10 +284,20 @@ export interface State<T> {
 }
 
 /**
- * Plugin callback signature used by the dev-plugin system.
+ * The reactive evaluator returned by a plugin registration callback.
+ */
+export type PluginEvaluator = () => void | (() => void);
+
+/**
+ * Callback used to initialize a custom `@attribute` plugin.
  */
 export interface PluginCallback {
-  (el: HTMLElement | PawaElement, attr: { name: string; value: string }, graph?: PawaGraph, context?: Record<string,any>): void | (() => void);
+  (
+    el: HTMLElement | PawaElement,
+    attr: { name: string; value: string },
+    graph?: PawaGraph,
+    context?: Record<string, any>,
+  ): void | PluginEvaluator;
 }
 
 /**
@@ -408,9 +418,9 @@ export const lazyComponentElement: Map<string, any[]>;
 export const setDev: (enabled?: boolean) => PawaDev;
 
 /**
- * Registers a custom directive plugin.
- * @param name Plugin name.
- * @param callback Plugin callback.
+ * Registers a custom `@attribute` plugin.
+ * @param name Normalized plugin name; `@focus-when` maps to `focusWhen`.
+ * @param callback Plugin initializer, optionally returning a reactive evaluator.
  */
 export const Plugin: (name: string, callback: PluginCallback) => void;
 
@@ -452,7 +462,7 @@ export const useInsert: (obj?: Record<string, any>) => void;
 /**
  * Creates a ref object.
  */
-export const useRef: <T = any>() => { value: T | null };
+export const useRef: <T = any>(value: T | null) => { value: T | null };
 
 /**
  * Tagged template helper for HTML strings.
@@ -527,12 +537,12 @@ export const RootGraph: any;
 /**
  * Updates the current component graph.
  */
-export const setComponentGraph: (graph: any) => void;
+export const setComponentGraph: (graph: PawaGraph) => void;
 
 /**
  * Reads the current component graph.
  */
-export const getComponentGraph: () => any;
+export const getComponentGraph: () => PawaGraph;
 
 /**
  * Creates a persistent store that mirrors a state value in localStorage.
@@ -553,7 +563,15 @@ export const useAsync: () => AsyncContext;
 
 
 /** Registers a custom event handler for Pawa elements. */
-export const PawaCustomEvent: (eventName: string, handler: (el:HTMLElement | PawaElement,modifiers:Set<string>,options:Array<string>,runHandler:()=>void) => void) => void;
+export const PawaCustomEvent: (
+eventName: string,
+handler: (
+  el: HTMLElement | PawaElement,
+  modifiers: Set<string>,
+  options: { capture: boolean; once: boolean; passive: boolean },
+  runHandler: (event: Event) => void,
+) => void | (() => void),
+) => void;
 
 /** Returns whether the current component graph is rendering on the server. */
 export const isServer: () => boolean;
